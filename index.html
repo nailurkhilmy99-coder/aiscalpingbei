@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>AI Scalping BEI V1.2</title>
+<style>
+:root{--bg:#0b1220;--panel:#111c2e;--panel2:#17243a;--line:#26364f;--text:#e8eef8;--muted:#93a4bd;--green:#35d39a;--red:#ff6b75;--yellow:#f4c96b;--blue:#73a9ff;--radius:16px}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#0b1220,#0d1728 50%,#0b1220);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:20px 16px 14px;position:sticky;top:0;background:#0b1220ee;backdrop-filter:blur(12px);z-index:5;border-bottom:1px solid var(--line)}
+h1{font-size:21px;margin:0 0 4px;letter-spacing:-.4px}.sub{color:var(--muted);font-size:12px}
+.wrap{max-width:980px;margin:auto;padding:14px 12px 90px}.status{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.pill{border:1px solid var(--line);border-radius:99px;padding:5px 9px;font-size:11px;color:var(--muted)}.pill.good{color:var(--green);border-color:#276b59}.pill.warn{color:var(--yellow);border-color:#705d32}
+nav{display:flex;gap:7px;overflow:auto;padding:12px 0;position:sticky;top:86px;background:#0b1220ee;z-index:4}
+nav button{white-space:nowrap;background:var(--panel);border:1px solid var(--line);color:var(--muted);padding:9px 12px;border-radius:99px}
+nav button.active{background:#1c3557;color:white;border-color:#416ba2}
+section{display:none}section.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{background:linear-gradient(145deg,var(--panel),#101a2a);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px;min-width:0}
+.card h2{font-size:15px;margin:0 0 12px}.metric{font-size:23px;font-weight:750;letter-spacing:-.6px}.muted{color:var(--muted)}.small{font-size:11px;color:var(--muted)}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+input,select,textarea{width:100%;background:#0b1423;color:var(--text);border:1px solid #30415b;border-radius:10px;padding:11px;font:inherit;min-width:0}
+textarea{min-height:95px;resize:vertical}
+button{cursor:pointer;font:inherit}.btn{border:0;border-radius:11px;padding:11px 14px;background:#2764b5;color:white;font-weight:650}.btn.secondary{background:#26364f;color:var(--text)}.btn.danger{background:#71323d}.btn.full{width:100%;margin-top:12px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row .fit{flex:0 0 auto}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600}td{color:var(--text)}.tablewrap{overflow:auto}
+.empty{padding:22px 12px;text-align:center;color:var(--muted);border:1px dashed #35465f;border-radius:12px}
+.goodtxt{color:var(--green)}.badtxt{color:var(--red)}.yellow{color:var(--yellow)}
+.scorebar{height:7px;background:#26364f;border-radius:10px;overflow:hidden;margin-top:5px}.scorebar i{display:block;height:100%;background:linear-gradient(90deg,#3a9d80,#8de0a8)}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.notice{background:#2b2618;border:1px solid #62532b;color:#f1d99b;border-radius:12px;padding:11px;font-size:12px;margin-bottom:12px}
+footer{color:var(--muted);font-size:11px;text-align:center;padding:18px}
+@media(min-width:700px){.wrap{padding:20px}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:390px){.metric{font-size:20px}.card{padding:11px}nav{top:86px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚡ AI Scalping BEI <span style="color:#73a9ff">V1.2</span></h1>
+  <div class="sub">Mobile trading workstation · universe BEI + data EOD gratis + konfirmasi Stockbit</div>
+  <div class="status"><span id="dataStatus" class="pill warn">● BELUM ADA DATA PASAR</span><span id="lastUpdate" class="pill">Belum diperbarui</span><span class="pill">Mode: analisis, bukan auto-order</span></div>
+</header>
+<div class="wrap">
+<nav>
+<button class="active" data-tab="overview">Ringkasan</button><button data-tab="scanner">Scanner & Master Saham</button><button data-tab="risk">Risk calculator</button><button data-tab="signal">Entry signal</button><button data-tab="journal">Jurnal</button><button data-tab="settings">Data & pengaturan</button>
+</nav>
+
+<section id="overview" class="active">
+<div class="notice">Dashboard tidak mengisi harga atau sinyal palsu. Tanpa koneksi API/data yang valid atau impor data, status tetap <b>BELUM ADA DATA PASAR</b>. Verifikasi keputusan di Stockbit sebelum transaksi.</div>
+<div class="grid four">
+<div class="card"><div class="small">Kandidat terdata</div><div class="metric" id="mCount">0</div><div class="small">dari sumber data</div></div>
+<div class="card"><div class="small">Skor tertinggi</div><div class="metric" id="mScore">—</div><div class="small">dari 100</div></div>
+<div class="card"><div class="small">Jurnal transaksi</div><div class="metric" id="mTrades">0</div><div class="small">tersimpan di perangkat</div></div>
+<div class="card"><div class="small">P/L bersih jurnal</div><div class="metric" id="mPL">Rp0</div><div class="small">berdasarkan input jurnal</div></div>
+</div>
+<div class="card"><h2>Status feed pasar</h2><div id="feedMeta" class="small">Belum ada feed API. Koneksi belum diuji.</div></div><div class="card"><h2>Watchlist prioritas</h2><div id="topList" class="empty">Belum ada data saham. Hubungkan endpoint API atau impor CSV/JSON.</div></div>
+<div class="card"><h2>Aturan kerja hari ini</h2>
+<ul class="muted" style="padding-left:18px;margin:0"><li>Periksa IHSG dan kondisi sektor sebelum memilih saham.</li><li>Gunakan skor hanya untuk ranking kandidat, bukan sinyal beli.</li><li>Konfirmasi VWAP, EMA, spread, order book dan running trade di Stockbit.</li><li>Jika data tidak lengkap atau terlambat, jangan entry.</li><li>Batasi risiko per transaksi dan berhenti saat batas rugi harian tercapai.</li></ul>
+</div>
+</section>
+
+<section id="scanner">
+<div class="card"><h2>Master saham BEI · daftar seluruh emiten</h2>
+<div class="notice">Master saham diintegrasikan melalui endpoint gratis List Instruments (index=IHSG), lalu disimpan di perangkat. Acuan BEI saat ini sekitar 944 saham; aplikasi memeriksa jumlah hasil aktual setelah sinkronisasi dan tidak akan mengklaim lengkap bila hasil kurang dari 900 kode. Sinkronisasi pertama membutuhkan API key gratis dan koneksi internet.</div>
+<div class="grid three"><div><div class="small">Kode tersimpan</div><div class="metric" id="universeCount">0</div></div><div><div class="small">Terakhir sinkron</div><div class="small" id="universeUpdated">Belum pernah</div></div><div><div class="small">Sumber</div><div class="small">API.co.id Free · EOD</div></div></div>
+<label>API Key gratis API.co.id</label><input id="apiCoKey" type="password" autocomplete="off" placeholder="Masukkan x-api-co-id key">
+<div class="row"><button class="btn" id="syncMasterBtn">Sinkronkan master saham</button><button class="btn secondary" id="downloadMasterBtn">Unduh CSV master</button></div>
+<label>Cari kode / nama / sektor</label><input id="masterSearch" placeholder="Contoh: BBCA, Bank, teknologi">
+<div class="small" id="masterStatus">Belum tersinkron. Sinkronisasi master memakai satu endpoint gratis (dengan pagination bila diperlukan).</div>
+<div id="masterTable" class="empty">Daftar master saham belum dimuat.</div>
+</div>
+<div class="card"><h2>Stock scanner · data penutupan (EOD)</h2><div class="small">Master BEI dari endpoint gratis berisi harga penutupan terakhir (EOD). Data EOD tidak boleh dipakai sebagai sinyal scalping intraday. Untuk indikator intraday, konfirmasi manual di Stockbit.</div>
+<div class="row"><div><label>Filter skor minimum</label><input id="minScore" type="number" min="0" max="100" value="65"></div><div><label>Harga maksimum (Rp)</label><input id="maxPrice" type="number" value="2000"></div></div>
+<div class="row"><button class="btn secondary" id="exportBtn">Ekspor data scanner CSV</button></div><div class="small" id="apiUsage">API hits sesi ini: 0 · Auto-scan: nonaktif</div>
+</div>
+<div class="card"><h2>Daftar kandidat</h2><div id="scannerTable" class="empty">Tidak ada data.</div></div>
+<div class="card"><h2>Impor / ekspor manual</h2><label>Impor CSV atau JSON (opsional)</label><input type="file" id="fileInput" accept=".csv,.json,application/json,text/csv"><button class="btn secondary full" id="clearData">Hapus data scanner aktif</button></div>
+<div class="card"><h2>Batasan scoring</h2><div class="small">Pada mode API gratis V1.2 tidak ada skor scalping otomatis karena endpoint free yang dipakai hanya menyediakan master instrumen dan harga EOD. Kolom RVOL, RSI, VWAP, order flow, spread, dan running trade tidak diisi/direka. Gunakan Stockbit untuk konfirmasi intraday.</div></div>
+</section>
+
+<section id="risk">
+<div class="card"><h2>Risk calculator</h2>
+<div class="row"><div><label>Modal (Rp)</label><input id="capital" type="number" value="4000000"></div><div><label>Risiko per trade (%)</label><input id="riskPct" type="number" value="0.5" step="0.1"></div></div>
+<div class="row"><div><label>Harga entry (Rp)</label><input id="entry" type="number" placeholder="Contoh 400"></div><div><label>Stop loss (Rp)</label><input id="stop" type="number" placeholder="Contoh 390"></div></div>
+<div class="row"><div><label>Target (Rp)</label><input id="target" type="number" placeholder="Contoh 420"></div><div><label>Fee beli (%)</label><input id="buyFee" type="number" value="0.15" step="0.01"></div></div>
+<div class="row"><div><label>Fee jual (%)</label><input id="sellFee" type="number" value="0.25" step="0.01"></div><div><label>Slippage per saham (Rp)</label><input id="slippage" type="number" value="1"></div></div>
+<button class="btn full" id="calcRisk">Hitung ukuran posisi</button><div id="riskResult" class="empty" style="margin-top:12px">Masukkan harga entry, stop loss, dan target.</div>
+</div>
+<div class="notice">Rumus memakai 1 lot = 100 saham. Hasil dibulatkan ke bawah dan dibatasi modal. Biaya dan slippage aktual dapat berbeda sesuai broker dan kondisi pasar.</div>
+</section>
+
+<section id="signal">
+<div class="card"><h2>Entry signal checker</h2><div class="small">Checklist manual berdasarkan verifikasi di Stockbit. Centang hanya jika sudah diamati pada data terbaru.</div>
+<label>Kode saham</label><input id="sigTicker" placeholder="Contoh: BBCA">
+<label>Strategi</label><select id="sigStrategy"><option>Momentum breakout</option><option>VWAP pullback</option><option>Order flow confirmation</option></select>
+<div id="checks">
+<label><input type="checkbox" class="check" value="trend" style="width:auto"> Arah 5 menit mendukung setup</label>
+<label><input type="checkbox" class="check" value="vwap" style="width:auto"> Harga dan VWAP sesuai strategi</label>
+<label><input type="checkbox" class="check" value="volume" style="width:auto"> Volume mengonfirmasi pergerakan</label>
+<label><input type="checkbox" class="check" value="flow" style="width:auto"> Running trade/order flow mendukung</label>
+<label><input type="checkbox" class="check" value="spread" style="width:auto"> Spread dan likuiditas layak</label>
+<label><input type="checkbox" class="check" value="rr" style="width:auto"> Risk/reward minimal 1:2 setelah biaya</label>
+<label><input type="checkbox" class="check" value="risk" style="width:auto"> Risiko harian masih tersedia</label>
+</div>
+<button class="btn full" id="checkSignal">Evaluasi setup</button><div id="signalResult" class="empty" style="margin-top:12px">Belum dievaluasi.</div>
+</div>
+</section>
+
+<section id="journal">
+<div class="card"><h2>Catat transaksi</h2>
+<div class="row"><div><label>Tanggal</label><input id="jDate" type="date"></div><div><label>Kode saham</label><input id="jTicker" placeholder="BBCA"></div></div>
+<div class="row"><div><label>Strategi</label><select id="jStrategy"><option>Momentum breakout</option><option>VWAP pullback</option><option>Order flow</option></select></div><div><label>Jumlah lot</label><input id="jLots" type="number" min="1"></div></div>
+<div class="row"><div><label>Harga beli</label><input id="jBuy" type="number"></div><div><label>Harga jual</label><input id="jSell" type="number"></div></div>
+<div class="row"><div><label>Fee beli (%)</label><input id="jBuyFee" type="number" value="0.15" step="0.01"></div><div><label>Fee jual (%)</label><input id="jSellFee" type="number" value="0.25" step="0.01"></div></div>
+<label>Catatan / alasan entry / kesalahan</label><textarea id="jNotes" placeholder="Setup, konfirmasi, disiplin stop, dan evaluasi..."></textarea>
+<button class="btn full" id="saveTrade">Simpan transaksi</button>
+</div>
+<div class="card"><h2>Riwayat dan statistik</h2><div id="journalStats" class="small">Belum ada transaksi.</div><div id="journalTable" class="empty" style="margin-top:10px">Jurnal kosong.</div><button class="btn secondary full" id="downloadJournal">Unduh jurnal CSV</button></div>
+</section>
+
+<section id="settings">
+<div class="card"><h2>Sumber data gratis</h2>
+<div class="notice">Mode V1.2 hanya memakai endpoint gratis API.co.id: List Instruments (EOD/reference). Tidak ada endpoint Starter/Trader, Movers berbayar, Quote live, Intraday, order book, atau running trade. API key gratis disimpan sementara di sessionStorage. Data harga yang tersedia di daftar instrumen adalah harga penutupan terakhir (EOD), bukan tick real-time.</div>
+<label>API Key API.co.id Free</label><input id="apiCoKeySettings" type="password" autocomplete="off" placeholder="Masukkan x-api-co-id key">
+<div class="row"><button class="btn" id="copyKeyToMaster">Gunakan key untuk sinkronisasi</button><button class="btn secondary" id="clearApiKey">Hapus key sesi</button></div>
+<div class="small" id="freeStatus">API gratis: 500 hit/bulan dan 30 request/menit menurut halaman produk provider. Sinkronisasi master dirancang hemat kuota; tidak ada polling intraday.</div>
+<hr><h2>Data manual</h2>
+<div class="small">Anda tetap dapat mengimpor CSV/JSON dari sumber data yang sah melalui panel impor pada tab Scanner. File impor tidak otomatis menjadi data live. Jangan masukkan password atau token Stockbit.</div>
+</div>
+<div class="card"><h2>Catatan teknis & privasi</h2><ul class="muted" style="padding-left:18px"><li>GitHub Pages hanya menyajikan file statis; API key tidak boleh ditulis ke kode HTML publik.</li><li>API key berada di sessionStorage pada tab browser ini dan dapat terlihat oleh browser/devtools selama sesi.</li><li>Jika browser menolak CORS, jangan mengganti ke endpoint berbayar; gunakan sinkronisasi CSV atau minta provider membuka CORS. Backend proxy gratis dapat dipertimbangkan kemudian, dengan batas layanan gratis masing-masing.</li><li>Data BEI dari provider pihak ketiga bukan feed resmi BEI dan tidak dijamin real-time.</li></ul>
+</div></section>
+<footer>AI Scalping BEI V1.2 · Tidak terhubung otomatis ke Stockbit · Bukan rekomendasi investasi</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let stocks=[], trades=[], timer=null, sourceLabel='Belum ada sumber', apiTimer=null, apiHits=0, apiLastScan=null, apiKey='', universe=[];
+const weights={liquidity:20,rv:15,momentum:15,vwap:15,flow:15,structure:10,catalyst:5,execution:5};
+const num=v=>Number.isFinite(Number(v))?Number(v):null;
+const rupiah=v=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(v||0);
+function scoreStock(s){
+ if(s.dailyMode) return {score:null,coverage:0,parts:[]};
+ let parts=[];
+ const add=(key,val)=>{if(val!==null&&val!==undefined&&val!=='')parts.push([key,Math.max(0,Math.min(1,val))*weights[key]])};
+ const value=num(s.value); add('liquidity',value===null?null:Math.min(1,value/5000000000));
+ const rv=num(s.relativeVolume); add('rv',rv===null?null:Math.min(1,rv/2));
+ const ch=num(s.changePct),rsi=num(s.rsi);
+ add('momentum',ch===null||rsi===null?null:((ch>0?0.5:0)+(rsi>=50&&rsi<=75?0.5:0)));
+ const vw=s.aboveVwap,ema=s.ema9Above20;
+ add('vwap',typeof vw!=='boolean'||typeof ema!=='boolean'?null:((vw?0.5:0)+(ema?0.5:0)));
+ add('flow',s.orderFlow==null?null:(s.orderFlow==='buy'?1:s.orderFlow==='neutral'?.5:0));
+ add('structure',s.structure==null?null:(['breakout','higher-low','pullback-hold'].includes(s.structure)?1:0));
+ add('catalyst',typeof s.catalyst!=='boolean'?null:(s.catalyst?1:0));
+ const sp=num(s.spreadTicks),rr=num(s.riskReward);
+ add('execution',sp===null||rr===null?null:((sp<=1?0.5:sp<=2?0.25:0)+(rr>=2?0.5:0)));
+ const possible=parts.reduce((a,p)=>a+weights[p[0]],0), raw=parts.reduce((a,p)=>a+p[1],0);
+ return {score:possible?Math.round(raw/possible*100):null,coverage:Math.round(possible),parts};
+}
+function render(){
+ $('mCount').textContent=stocks.length;
+ if($('apiUsage'))$('apiUsage').textContent=`API hits sesi ini: ${apiHits} · Mode gratis EOD`;
+ if($('feedMeta'))$('feedMeta').textContent=apiLastScan?`Sumber: ${sourceLabel} · Sinkron terakhir: ${apiLastScan} · Kode: ${stocks.length}`:'Belum ada feed pasar. Sinkronkan master saham terlebih dahulu.';
+ const daily=stocks.length>0&&stocks.every(x=>x.dailyMode);
+ const scored=stocks.map(s=>({...s,...scoreStock(s)})).filter(s=>s.score!==null&&!s.stale&&!s.uma).sort((a,b)=>b.score-a.score);
+ $('mScore').textContent=daily?'EOD':(scored.length?scored[0].score:'—');
+ const top=daily?[...stocks].sort((a,b)=>(num(b.changePct)||-999)-(num(a.changePct)||-999)).slice(0,5):scored.slice(0,5);
+ $('topList').innerHTML=top.length?`<div class="tablewrap"><table><thead><tr><th>Kode</th><th>Harga EOD</th><th>Perubahan</th><th>Jenis data</th></tr></thead><tbody>${top.map(s=>`<tr><td><b>${esc(s.ticker)}</b></td><td>${s.price==null?'—':rupiah(s.price)}</td><td>${s.changePct==null?'—':Number(s.changePct).toFixed(2)+'%'}</td><td>${s.dailyMode?'EOD':'Impor'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Belum ada data saham.</div>';
+ const min=Number($('minScore')?.value||0),max=Number($('maxPrice')?.value||Infinity);
+ const rows=daily?[...stocks].filter(s=>s.price==null||s.price<=max).sort((a,b)=>(num(b.changePct)||-999)-(num(a.changePct)||-999)):
+  stocks.map(s=>({...s,...scoreStock(s)})).filter(s=>s.score!==null&&(s.score||0)>=min&&(s.price==null||s.price<=max)).sort((a,b)=>b.score-a.score);
+ $('scannerTable').innerHTML=rows.length?`<div class="tablewrap"><table><thead><tr>${daily?'<th>Kode</th><th>Nama</th><th>Harga EOD</th><th>Perubahan</th><th>Sektor</th><th>Papan</th>':'<th>Kode</th><th>Harga</th><th>Nilai transaksi</th><th>RVOL</th><th>RSI</th><th>Skor</th><th>Data</th><th>Catatan</th>'}</tr></thead><tbody>${rows.slice(0,300).map(s=>daily?`<tr><td><b>${esc(s.ticker)}</b></td><td>${esc(s.name||'—')}</td><td>${s.price==null?'—':rupiah(s.price)}</td><td>${s.changePct==null?'—':Number(s.changePct).toFixed(2)+'%'}</td><td>${esc(s.sector||'—')}</td><td>${esc(s.board||'—')}</td></tr>`:`<tr><td><b>${esc(s.ticker)}</b></td><td>${s.price??'—'}</td><td>${s.value==null?'—':rupiah(s.value)}</td><td>${s.relativeVolume==null?'—':s.relativeVolume.toFixed(2)+'x'}</td><td>${s.rsi==null?'—':s.rsi.toFixed(1)}</td><td>${s.score}</td><td>${s.stale?'STALE':'OK'}</td><td>${s.uma?'UMA':(s.notationText||'—')}</td></tr>`).join('')}</tbody></table></div><div class="small">Menampilkan maksimal 300 baris pada tabel; unduh master untuk seluruh kode.</div>`:'<div class="empty">Belum ada kandidat.</div>';
+ $('mTrades').textContent=trades.length;
+ const pl=trades.reduce((a,t)=>a+t.net,0);$('mPL').textContent=rupiah(pl);$('mPL').className='metric '+(pl>=0?'goodtxt':'badtxt');
+ if($('universeCount'))$('universeCount').textContent=universe.length;
+ renderMaster();renderJournal();
+}
+function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function setStatus(ok,msg,asOf){$('dataStatus').textContent=ok?'● DATA TERISI':'● BELUM ADA DATA PASAR';$('dataStatus').className='pill '+(ok?'good':'warn');$('lastUpdate').textContent=asOf?`Data: ${asOf}`:msg||'Belum diperbarui';}
+function normalize(data){
+ if(!Array.isArray(data.stocks))throw Error('Format salah: properti stocks harus berupa array.');
+ stocks=data.stocks.map(s=>({...s,ticker:String(s.ticker||'').toUpperCase()})).filter(s=>s.ticker);
+ sourceLabel=data.source||'Sumber tidak disebutkan';setStatus(stocks.length>0,sourceLabel,data.asOf||new Date().toLocaleString('id-ID'));render();
+}
+$('minScore').oninput=render;$('maxPrice').oninput=render;
+$('fileInput').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const txt=await f.text();if(f.name.toLowerCase().endsWith('.json'))normalize(JSON.parse(txt));
+ else{const lines=txt.trim().split(/\r?\n/),headers=lines.shift().split(',').map(x=>x.trim());const arr=lines.map(line=>{const vals=line.split(',');const o={};headers.forEach((h,i)=>{let v=(vals[i]||'').trim();if(v==='true'||v==='false')v=v==='true';else if(v!==''&&!isNaN(v))v=Number(v);o[h]=v;});return o;});normalize({stocks:arr,source:'Impor CSV',asOf:new Date().toLocaleString('id-ID')});}
+ }catch(err){alert('Gagal membaca file: '+err.message);}
+};
+$('clearData').onclick=()=>{stocks=[];setStatus(false,'Data scanner dihapus');render();};
+$('exportBtn').onclick=()=>download('scanner.csv','ticker,price,value,relativeVolume,changePct,rsi,aboveVwap,ema9Above20,orderFlow,structure,catalyst,spreadTicks,riskReward,score\n'+stocks.map(s=>{const z=scoreStock(s);return [s.ticker,s.price,s.value,s.relativeVolume,s.changePct,s.rsi,s.aboveVwap,s.ema9Above20,s.orderFlow,s.structure,s.catalyst,s.spreadTicks,s.riskReward,z.score].join(',')}).join('\n'));
+function download(name,content){const a=document.createElement('a'),blob=new Blob([content],{type:'text/csv;charset=utf-8'});a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);}
+$('calcRisk').onclick=()=>{
+ const cap=num($('capital').value),pct=num($('riskPct').value),en=num($('entry').value),st=num($('stop').value),tg=num($('target').value);
+ const bf=(num($('buyFee').value)||0)/100,sf=(num($('sellFee').value)||0)/100,sl=num($('slippage').value)||0;
+ if(!cap||!pct||!en||!st||!tg||en<=st||tg<=en){$('riskResult').innerHTML='<span class="badtxt">Periksa input. Untuk posisi long, target harus di atas entry dan stop di bawah entry.</span>';return;}
+ const risk=cap*pct/100,lossPerShare=(en-st)+2*sl+en*bf+st*sf;
+ const lots=Math.max(0,Math.floor(risk/(lossPerShare*100))),cost=lots*100*en*(1+bf),grossLoss=lots*100*((en-st)+2*sl),grossWin=lots*100*(tg-en),netWin=grossWin-lots*100*(en*bf+tg*sf+2*sl),netLoss=grossLoss+lots*100*(en*bf+st*sf);
+ $('riskResult').innerHTML=`<div class="grid"><div><div class="small">Lot maksimal</div><div class="metric">${lots}</div></div><div><div class="small">Nilai beli + fee</div><div class="metric">${rupiah(cost)}</div></div><div><div class="small">Estimasi rugi</div><div class="metric badtxt">${rupiah(netLoss)}</div></div><div><div class="small">Estimasi profit</div><div class="metric goodtxt">${rupiah(netWin)}</div></div></div><hr><div class="small">Batas risiko: ${rupiah(risk)} · Sisa modal: ${rupiah(cap-cost)} · Estimasi R/R bersih: ${netLoss? (netWin/netLoss).toFixed(2):'—'} : 1. Perhitungan indikatif; cek tick size, biaya aktual, dan slippage.</div>`;
+};
+$('checkSignal').onclick=()=>{
+ const checks=[...document.querySelectorAll('.check')],yes=checks.filter(c=>c.checked).length,ticker=$('sigTicker').value.trim().toUpperCase();
+ const result=yes===7?'SETUP LOLOS CHECKLIST':yes>=5?'MENUNGGU KONFIRMASI TAMBAHAN':'TIDAK LAYAK ENTRY';
+ const cls=yes===7?'goodtxt':yes>=5?'yellow':'badtxt';
+ $('signalResult').innerHTML=`<div class="${cls}" style="font-weight:800;font-size:18px">${result}</div><div>${esc(ticker||'Kode belum diisi')} · ${esc($('sigStrategy').value)}</div><div class="metric">${yes}/7</div><div class="small">Checklist bukan jaminan profit. Pastikan harga, waktu data, dan likuiditas diperiksa langsung sebelum order.</div>`;
+};
+$('jDate').value=new Date().toISOString().slice(0,10);
+function renderJournal(){
+ const pl=trades.reduce((a,t)=>a+t.net,0),wins=trades.filter(t=>t.net>0),losses=trades.filter(t=>t.net<0),grossWin=wins.reduce((a,t)=>a+t.net,0),grossLoss=Math.abs(losses.reduce((a,t)=>a+t.net,0));
+ $('journalStats').innerHTML=trades.length?`Transaksi: <b>${trades.length}</b> · Win rate: <b>${(wins.length/trades.length*100).toFixed(1)}%</b> · Profit factor: <b>${grossLoss?(grossWin/grossLoss).toFixed(2):'—'}</b> · P/L bersih: <b class="${pl>=0?'goodtxt':'badtxt'}">${rupiah(pl)}</b>`:'Belum ada transaksi.';
+ $('journalTable').innerHTML=trades.length?`<div class="tablewrap"><table><thead><tr><th>Tanggal</th><th>Kode</th><th>Strategi</th><th>Lot</th><th>Entry</th><th>Exit</th><th>P/L bersih</th><th></th></tr></thead><tbody>${trades.slice().reverse().map((t,i)=>`<tr><td>${esc(t.date)}</td><td>${esc(t.ticker)}</td><td>${esc(t.strategy)}</td><td>${t.lots}</td><td>${t.buy}</td><td>${t.sell}</td><td class="${t.net>=0?'goodtxt':'badtxt'}">${rupiah(t.net)}</td><td><button class="btn danger" style="padding:5px 8px" onclick="deleteTrade(${trades.length-1-i})">Hapus</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Jurnal kosong.</div>';
+}
+window.deleteTrade=i=>{trades.splice(i,1);saveTrades();render();};
+function saveTrades(){localStorage.setItem('scalpTrades',JSON.stringify(trades));}
+try{trades=JSON.parse(localStorage.getItem('scalpTrades')||'[]')}catch(e){trades=[]}
+$('saveTrade').onclick=()=>{
+ const ticker=$('jTicker').value.trim().toUpperCase(),lots=num($('jLots').value),buy=num($('jBuy').value),sell=num($('jSell').value);
+ if(!ticker||!lots||!buy||!sell){alert('Lengkapi kode, lot, harga beli, dan harga jual.');return;}
+ const bf=(num($('jBuyFee').value)||0)/100,sf=(num($('jSellFee').value)||0)/100,qty=lots*100;
+ const net=qty*(sell-buy)-qty*buy*bf-qty*sell*sf;
+ trades.push({date:$('jDate').value,ticker,strategy:$('jStrategy').value,lots,buy,sell,net,notes:$('jNotes').value});
+ saveTrades();render();$('jNotes').value='';alert('Transaksi tersimpan di perangkat ini.');
+};
+$('downloadJournal').onclick=()=>download('jurnal-scalping.csv','tanggal,kode,strategy,lot,entry,exit,pl_bersih,catatan\n'+trades.map(t=>[t.date,t.ticker,t.strategy,t.lots,t.buy,t.sell,t.net,JSON.stringify(t.notes||'')].join(',')).join('\n'));
+
+// Free-only API adapter: instrument master + last settled EOD fields.
+const API_BASE='https://use.api.co.id/idx/v2';
+function apiArray(j){const d=j?.data;if(Array.isArray(d))return d;if(Array.isArray(d?.data))return d.data;if(Array.isArray(d?.data?.data))return d.data.data;return [];}
+function apiMeta(j){return j?.data?.meta||j?.meta||{};}
+function nval(v){if(v===null||v===undefined||v==='')return null;const n=Number(String(v).replace(/,/g,''));return Number.isFinite(n)?n:null;}
+function apiStatus(t,ok=false){$('masterStatus').textContent=t;$('masterStatus').className='small '+(ok?'goodtxt':'yellow');if($('freeStatus'))$('freeStatus').textContent=t;}
+async function apiGet(path){if(!apiKey)throw Error('API key Free belum dimasukkan.');const r=await fetch(API_BASE+path,{headers:{'x-api-co-id':apiKey,'Accept':'application/json'},cache:'no-store'});apiHits++;if(!r.ok)throw Error('HTTP '+r.status+' dari API.co.id');const j=await r.json();if(j.is_success===false)throw Error(j.message||'API request gagal');return j;}
+function renderMaster(){
+ if(!$('masterTable'))return;
+ const q=($('masterSearch')?.value||'').trim().toLowerCase();
+ const filtered=universe.filter(x=>!q||[x.symbol,x.name,x.sector,x.board].join(' ').toLowerCase().includes(q));
+ $('masterTable').innerHTML=filtered.length?`<div class="tablewrap"><table><thead><tr><th>Kode</th><th>Nama emiten</th><th>Sektor</th><th>Papan</th><th>Harga EOD</th></tr></thead><tbody>${filtered.slice(0,250).map(x=>`<tr><td><b>${esc(x.symbol)}</b></td><td>${esc(x.name||'—')}</td><td>${esc(x.sector||'—')}</td><td>${esc(x.board||'—')}</td><td>${x.last==null?'—':rupiah(nval(x.last))}</td></tr>`).join('')}</tbody></table></div><div class="small">Hasil ${filtered.length} kode · tabel menampilkan maksimal 250 hasil. Unduh CSV untuk seluruh daftar.</div>`:'<div class="empty">Belum ada kode yang cocok atau master belum dimuat.</div>';
+ $('universeCount').textContent=universe.length;
+}
+async function syncUniverse(){
+ try{
+  apiKey=$('apiCoKey').value.trim()||sessionStorage.getItem('scalpApiCoKey')||'';
+  if(!apiKey)throw Error('Masukkan API key Free terlebih dahulu.');
+  sessionStorage.setItem('scalpApiCoKey',apiKey);
+  apiStatus('Mengunduh daftar instrumen seluruh pasar IHSG…');
+  let cursor='',all=[],pages=0;
+  do{
+   const path='/instruments?index=IHSG&limit=1000'+(cursor?'&cursor='+encodeURIComponent(cursor):'');
+   const j=await apiGet(path);all=all.concat(apiArray(j));cursor=apiMeta(j).cursor||'';pages++;
+   if(pages>25)throw Error('Pagination melewati batas pengaman 25 halaman.');
+  }while(cursor);
+  const map=new Map();all.forEach(x=>{const symbol=String(x.symbol||'').trim().toUpperCase();if(/^[A-Z0-9]{2,6}$/.test(symbol))map.set(symbol,{symbol,name:x.name||'',sector:x.sector||'',subsector:x.subsector||'',board:x.board||'',listing_date:x.listing_date||'',shares_outstanding:x.shares_outstanding||null,indexes:x.indexes||[],last:nval(x.last),change_pct:nval(x.change_pct),market_cap:nval(x.market_cap)});});
+  universe=[...map.values()].sort((a,b)=>a.symbol.localeCompare(b.symbol));
+  if(!universe.length)throw Error('API merespons tanpa daftar instrumen. Periksa paket, key, atau format respons.');
+  localStorage.setItem('scalpUniverseV12',JSON.stringify(universe));
+  localStorage.setItem('scalpUniverseUpdatedV12',new Date().toISOString());
+  stocks=universe.map(x=>({ticker:x.symbol,name:x.name,sector:x.sector,board:x.board,price:x.last,changePct:x.change_pct,marketCap:x.market_cap,dailyMode:true,stale:false}));
+  sourceLabel='API.co.id Free · List Instruments IHSG · EOD';apiLastScan=new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'});
+  setStatus(true,'Master saham tersinkron',apiLastScan);
+  $('universeUpdated').textContent=apiLastScan;
+  apiStatus(universe.length>=943?`Berhasil memuat ${universe.length} kode unik dari ${pages} halaman. Cakupan berada pada kisaran 943–944; data harga yang disertakan adalah EOD, bukan intraday.`:`Provider hanya mengembalikan ${universe.length} kode. Ini belum memenuhi target sekitar 944; periksa pagination/sumber sebelum menganggap master lengkap.`,universe.length>=943);
+  render();
+ }catch(e){apiStatus('Sinkronisasi gagal: '+e.message);setStatus(false,'Master saham belum tersinkron');}
+}
+$('syncMasterBtn').onclick=syncUniverse;
+$('masterSearch').oninput=renderMaster;
+$('downloadMasterBtn').onclick=()=>{
+ if(!universe.length){alert('Sinkronkan master saham terlebih dahulu.');return;}
+ const head=['symbol','name','sector','subsector','board','listing_date','last_eod','change_pct','market_cap'];
+ const lines=[head.join(','),...universe.map(x=>head.map(k=>JSON.stringify(k==='last_eod'?x.last:x[k]??'')).join(','))];
+ download('master-saham-BEI.csv',lines.join('\n'));
+};
+$('copyKeyToMaster').onclick=()=>{$('apiCoKey').value=$('apiCoKeySettings').value.trim();apiStatus('API key siap digunakan. Tekan Sinkronkan master saham.');};
+$('clearApiKey').onclick=()=>{apiKey='';sessionStorage.removeItem('scalpApiCoKey');$('apiCoKey').value='';$('apiCoKeySettings').value='';apiStatus('API key dihapus dari sesi browser.');};
+apiKey=sessionStorage.getItem('scalpApiCoKey')||'';
+if(apiKey){$('apiCoKey').value=apiKey;$('apiCoKeySettings').value=apiKey;}
+try{universe=JSON.parse(localStorage.getItem('scalpUniverseV12')||'[]');if(!Array.isArray(universe))universe=[];const u=localStorage.getItem('scalpUniverseUpdatedV12');if(u)$('universeUpdated').textContent=new Date(u).toLocaleString('id-ID');if(universe.length){stocks=universe.map(x=>({ticker:x.symbol,name:x.name,sector:x.sector,board:x.board,price:x.last,changePct:x.change_pct,marketCap:x.market_cap,dailyMode:true,stale:false}));sourceLabel='Cache lokal master BEI · EOD';setStatus(true,'Master saham dari cache lokal',u?new Date(u).toLocaleString('id-ID'):'');}}
+catch(e){universe=[];}
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('section').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active');});
+render();setStatus(false,'Belum ada koneksi data pasar');
+
+</script>
+</body>
+</html>
